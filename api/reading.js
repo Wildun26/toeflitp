@@ -9,7 +9,35 @@ const SEED = [
 const ANG = ["proses bertahap", "perdebatan antar ahli", "perubahan dari waktu ke waktu", "sebab dan akibat", "perbandingan dua hal"];
 const r = a => a[Math.random() * a.length | 0];
 
-async function call(content, max) {
+// Skema JSON: memaksa Gemini menghasilkan JSON yang valid
+const S_READ = {
+  type: "OBJECT",
+  properties: {
+    title: { type: "STRING" },
+    text: { type: "STRING" },
+    questions: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          q: { type: "STRING" },
+          o: { type: "ARRAY", items: { type: "STRING" } },
+          a: { type: "INTEGER" },
+          e: { type: "STRING" },
+          k: { type: "STRING" }
+        },
+        required: ["q", "o", "a", "e", "k"]
+      }
+    }
+  },
+  required: ["title", "text", "questions"]
+};
+const S_VER = {
+  type: "ARRAY",
+  items: { type: "OBJECT", properties: { i: { type: "INTEGER" }, a: { type: "INTEGER" } }, required: ["i", "a"] }
+};
+
+async function call(content, max, schema) {
   const x = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
     {
@@ -17,7 +45,10 @@ async function call(content, max) {
       headers: { "x-goog-api-key": process.env.GEMINI_API_KEY2, "content-type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: content }] }],
-        generationConfig: { maxOutputTokens: max, responseMimeType: "application/json" }
+        generationConfig: Object.assign(
+          { maxOutputTokens: max, responseMimeType: "application/json" },
+          schema ? { responseSchema: schema } : {}
+        )
       })
     }
   );
@@ -33,6 +64,7 @@ Lalu buat TEPAT 10 soal pilihan ganda (4 opsi) dengan komposisi: 1 main idea/pur
 Kata target soal vocabulary dan reference harus muncul TEPAT sekali di bacaan dan ditandai {{kata}} (jangan beri tanda di teks soal). Jangan pakai nomor baris.
 Pilihan salah harus jebakan yang meyakinkan: memuat kata dari bacaan tapi maknanya salah, terlalu ekstrem, atau benar di dunia nyata tapi tidak disebut di bacaan. Hanya SATU jawaban benar menurut bacaan; sebar posisi jawaban benar.
 "e": penjelasan 1-2 kalimat bahasa Indonesia sederhana (parafrase kalimat kunci di bacaan dan kenapa opsi lain salah). "k": trik cepat bahasa Indonesia maksimal 30 kata tentang cara menemukan jawaban tanpa memahami semua kata (contoh: "soal NOT: cek tiap opsi ke bacaan, coret yang disebut"). "a" = indeks jawaban benar (0-3).
+Di dalam teks soal dan opsi, pakai tanda kutip tunggal ('X') atau kutip melengkung, jangan kutip ganda.
 Balas HANYA satu objek JSON: {"title":"...","text":"paragraf1\\n\\nparagraf2...","questions":[{"q":"...","o":["","","",""],"a":0,"e":"...","k":"..."}]}`;
 }
 
@@ -41,18 +73,28 @@ module.exports = async (req, res) => {
   if (!process.env.GEMINI_API_KEY2) return res.status(500).json({ error: "GEMINI_API_KEY2 belum diset" });
   try {
     const k = (+(req.query && req.query.k) || 0) % 5;
-    const t = await call(prompt(k), 8000);
-    const P = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+
+    // Buat bacaan, ulangi sekali kalau JSON-nya gagal dibaca
+    let t, P;
+    for (let tryN = 0; tryN < 2 && !P; tryN++) {
+      try {
+        t = await call(prompt(k), 8000, S_READ);
+        P = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+      } catch (e) { if (tryN === 1) throw e; }
+    }
+
     let qs = (P.questions || []).filter(x => x && typeof x.q === "string" && Array.isArray(x.o) && x.o.length === 4 && new Set(x.o).size === 4 && x.a >= 0 && x.a <= 3 && x.e && x.k);
     if (typeof P.text !== "string" || P.text.length < 600 || qs.length < 6) throw new Error("bacaan atau soal tidak valid");
+
     // Verifikasi buta: soal dikerjakan ulang tanpa kunci, yang beda atau ragu dibuang
     try {
       const blind = qs.map((x, i) => `${i}. ${x.q}\n   ${x.o.map((o, m) => "ABCD"[m] + ". " + o).join("   ")}`).join("\n");
-      const v = await call(`Baca bacaan lalu kerjakan soal tanpa kunci (0=A,1=B,2=C,3=D). Isi -1 kalau ragu atau lebih dari satu jawaban mungkin benar.\n\n${P.text}\n\n${blind}\n\nBalas HANYA JSON: [{"i":0,"a":1}]`, 3000);
+      const v = await call(`Baca bacaan lalu kerjakan soal tanpa kunci (0=A,1=B,2=C,3=D). Isi -1 kalau ragu atau lebih dari satu jawaban mungkin benar.\n\n${P.text}\n\n${blind}\n\nBalas HANYA JSON: [{"i":0,"a":1}]`, 3000, S_VER);
       const got = Object.fromEntries(JSON.parse(v.slice(v.indexOf("["), v.lastIndexOf("]") + 1)).map(s => [s.i, s.a]));
       const kept = qs.filter((x, i) => got[i] === x.a);
       if (kept.length >= 7) qs = kept;
     } catch (e) { /* verifikasi gagal: pakai soal apa adanya */ }
+
     res.status(200).json({ title: P.title || "Reading Passage", text: P.text, questions: qs.map(({ q, o, a, e, k }) => ({ q, o, a, e, k })) });
   } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
 };
