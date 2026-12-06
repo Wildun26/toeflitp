@@ -49,14 +49,14 @@ async function call(content, max) {
 }
 
 async function ask(kind, n) {
-  const arr = (await call(prompt(kind, n), 4000)).filter(x => x && typeof x.q === "string" && x.a >= 0 && x.a <= 3 && x.e && x.k &&
+  const arr = (await call(prompt(kind, n), 8000)).filter(x => x && typeof x.q === "string" && x.a >= 0 && x.a <= 3 && x.e && x.k &&
     (kind === "S" ? Array.isArray(x.o) && x.o.length === 4 && new Set(x.o).size === 4 && x.q.includes("____")
                   : (x.q.match(/\[\[[A-D]\|/g) || []).length === 4)).map(x => ({ ...x, t: kind, l: [1, 2, 3].includes(x.l) ? x.l : 2 }));
   // Verifikasi buta: soal dikerjakan ulang TANPA kunci. Kalau jawabannya beda atau ragu, soal dibuang.
   try {
     const blind = arr.map((x, i) => kind === "S" ? `${i}. ${x.q}\n   ${x.o.map((o, m) => "ABCD"[m] + ". " + o).join("   ")}` : `${i}. ${x.q}`).join("\n");
     const ask2 = `Kerjakan soal TOEFL ITP berikut sendiri, tanpa kunci. ${kind === "S" ? "Pilih jawaban terbaik: 0=A, 1=B, 2=C, 3=D." : "Tentukan bagian bergaris bawah (dalam [[huruf|teks]]) yang SALAH: 0=A, 1=B, 2=C, 3=D."} Kalau ragu atau ada lebih dari satu jawaban yang mungkin benar, isi -1.\n${blind}\nBalas HANYA JSON: [{"i":0,"a":1}]`;
-    const sol = await call(ask2, 1500);
+    const sol = await call(ask2, 3000);
     const got = Object.fromEntries(sol.map(s => [s.i, s.a]));
     return arr.filter((x, i) => got[i] === x.a);
   } catch (e) { return arr; }
