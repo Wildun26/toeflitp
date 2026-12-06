@@ -1,4 +1,6 @@
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+// Vercel Serverless Function: GET /api/reading?k=0..4  ->  { title, text, questions:[{q,o,a,e,k}] }
+// Dipanggil 5x paralel oleh index.html (satu per bacaan). Butuh ANTHROPIC_API_KEY.
+const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
 const DOM = ["ilmu hayati (biologi, zoologi, botani)", "ilmu bumi dan antariksa", "sejarah dan ilmu sosial", "seni, sastra, dan musik", "teknologi, kedokteran, dan ekonomi"];
 const SEED = [
   ["cara kelelawar bernavigasi", "jaringan jamur di akar hutan", "migrasi penyu laut", "asal-usul bulu pada burung", "serangga penyerbuk khusus", "adaptasi hewan gua"],
@@ -10,21 +12,14 @@ const ANG = ["proses bertahap", "perdebatan antar ahli", "perubahan dari waktu k
 const r = a => a[Math.random() * a.length | 0];
 
 async function call(content, max) {
-  const x = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-    {
-      method: "POST",
-      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: content }] }],
-        generationConfig: { maxOutputTokens: max, responseMimeType: "application/json" }
-      })
-    }
-  );
+  const x = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL, max_tokens: max, messages: [{ role: "user", content }] })
+  });
   const j = await x.json();
-  const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
-  if (!parts) throw new Error((j.error && j.error.message) || "API tidak mengembalikan hasil");
-  return parts.map(p => p.text || "").join("");
+  if (!j.content) throw new Error((j.error && j.error.message) || "API tidak mengembalikan hasil");
+  return j.content.map(c => c.text || "").join("");
 }
 
 function prompt(k) {
@@ -38,17 +33,17 @@ Balas HANYA satu objek JSON: {"title":"...","text":"paragraf1\\n\\nparagraf2..."
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: "GEMINI_API_KEY belum diset" });
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: "ANTHROPIC_API_KEY belum diset" });
   try {
     const k = (+(req.query && req.query.k) || 0) % 5;
-    const t = await call(prompt(k), 8000);
+    const t = await call(prompt(k), 3800);
     const P = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
     let qs = (P.questions || []).filter(x => x && typeof x.q === "string" && Array.isArray(x.o) && x.o.length === 4 && new Set(x.o).size === 4 && x.a >= 0 && x.a <= 3 && x.e && x.k);
     if (typeof P.text !== "string" || P.text.length < 600 || qs.length < 6) throw new Error("bacaan atau soal tidak valid");
     // Verifikasi buta: soal dikerjakan ulang tanpa kunci, yang beda atau ragu dibuang
     try {
       const blind = qs.map((x, i) => `${i}. ${x.q}\n   ${x.o.map((o, m) => "ABCD"[m] + ". " + o).join("   ")}`).join("\n");
-      const v = await call(`Baca bacaan lalu kerjakan soal tanpa kunci (0=A,1=B,2=C,3=D). Isi -1 kalau ragu atau lebih dari satu jawaban mungkin benar.\n\n${P.text}\n\n${blind}\n\nBalas HANYA JSON: [{"i":0,"a":1}]`, 3000);
+      const v = await call(`Baca bacaan lalu kerjakan soal tanpa kunci (0=A,1=B,2=C,3=D). Isi -1 kalau ragu atau lebih dari satu jawaban mungkin benar.\n\n${P.text}\n\n${blind}\n\nBalas HANYA JSON: [{"i":0,"a":1}]`, 1200);
       const got = Object.fromEntries(JSON.parse(v.slice(v.indexOf("["), v.lastIndexOf("]") + 1)).map(s => [s.i, s.a]));
       const kept = qs.filter((x, i) => got[i] === x.a);
       if (kept.length >= 7) qs = kept;
