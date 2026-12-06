@@ -72,7 +72,7 @@ function choose(items, q) {
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: "ANTHROPIC_API_KEY belum diset" });
+  if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: "GEMINI_API_KEY belum diset" });
   const jobs = [["S", 9], ["S", 8], ["W", 10], ["W", 9], ["W", 9]]; // sedikit lebih banyak dari 15/25 sebagai cadangan soal yang gugur
   const out = await Promise.allSettled(jobs.map(([k, n]) => ask(k, n)));
   const ok = out.filter(o => o.status === "fulfilled").flatMap(o => o.value);
