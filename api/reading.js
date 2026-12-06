@@ -23,7 +23,7 @@ async function call(content, max, json) {
   );
   const j = await x.json();
   const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
-  if (!parts) throw new Error((j.error && j.error.message) || "API tidak mengembalikan hasil");
+  if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: "GEMINI_API_KEY belum diset" });
   return parts.map(p => p.text || "").join("");
 }
 
