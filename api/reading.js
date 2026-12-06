@@ -9,7 +9,7 @@ const SEED = [
 const ANG = ["proses bertahap", "perdebatan antar ahli", "perubahan dari waktu ke waktu", "sebab dan akibat", "perbandingan dua hal"];
 const r = a => a[Math.random() * a.length | 0];
 
-async function call(content, max, json) {
+async function call(content, max) {
   const x = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
     {
@@ -23,7 +23,7 @@ async function call(content, max, json) {
   );
   const j = await x.json();
   const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
-  if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: "GEMINI_API_KEY belum diset" });
+  if (!parts) throw new Error((j.error && j.error.message) || "API tidak mengembalikan hasil");
   return parts.map(p => p.text || "").join("");
 }
 
