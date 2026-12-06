@@ -38,7 +38,7 @@ Balas HANYA satu objek JSON: {"title":"...","text":"paragraf1\\n\\nparagraf2..."
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: "ANTHROPIC_API_KEY belum diset" });
+  if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: "GEMINI_API_KEY belum diset" });
   try {
     const k = (+(req.query && req.query.k) || 0) % 5;
     const t = await call(prompt(k), 8000);
