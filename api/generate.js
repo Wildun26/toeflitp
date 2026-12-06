@@ -97,18 +97,22 @@ async function ask(kind, n) {
   const arr = (await callRetry(prompt(kind, n), 8000, kind === "S" ? S_S : S_W)).filter(x => x && typeof x.q === "string" && x.a >= 0 && x.a <= 3 && x.e && x.k &&
     (kind === "S" ? Array.isArray(x.o) && x.o.length === 4 && new Set(x.o).size === 4 && x.q.includes("____")
                   : (x.q.match(/\[\[[A-D]\|/g) || []).length === 4)).map(x => ({ ...x, t: kind, l: [1, 2, 3].includes(x.l) ? x.l : 2 }));
-  // Verifikasi buta: soal dikerjakan ulang TANPA kunci. Kalau jawabannya beda atau ragu, soal dibuang.
+  // Verifikasi buta: soal dikerjakan ulang TANPA kunci.
   try {
     const blind = arr.map((x, i) => kind === "S" ? `${i}. ${x.q}\n   ${x.o.map((o, m) => "ABCD"[m] + ". " + o).join("   ")}` : `${i}. ${x.q}`).join("\n");
     const ask2 = `Kerjakan soal TOEFL ITP berikut sendiri, tanpa kunci. ${kind === "S" ? "Pilih jawaban terbaik: 0=A, 1=B, 2=C, 3=D." : "Tentukan bagian bergaris bawah (dalam [[huruf|teks]]) yang SALAH: 0=A, 1=B, 2=C, 3=D."} Kalau ragu atau ada lebih dari satu jawaban yang mungkin benar, isi -1.\n${blind}\nBalas HANYA JSON: [{"i":0,"a":1}]`;
     const sol = await call(ask2, 3000, S_VER);
     const got = Object.fromEntries(sol.map(s => [s.i, s.a]));
-    return arr.filter((x, i) => got[i] === x.a);
-  } catch (e) { return arr; }
+    // v=2: verifikator setuju, v=1: verifikator ragu atau tidak menjawab, v=0: verifikator yakin jawabannya beda (dibuang)
+    return arr
+      .map((x, i) => ({ ...x, v: got[i] === x.a ? 2 : (got[i] >= 0 && got[i] <= 3 ? 0 : 1) }))
+      .filter(x => x.v > 0);
+  } catch (e) { return arr.map(x => ({ ...x, v: 1 })); }
 }
 
 // Pilih jatah per level (nomor awal mudah, akhir sulit), lalu urutkan dari mudah ke sulit
 function choose(items, q) {
+  items = [...items].sort((a, b) => (b.v || 0) - (a.v || 0)); // yang disetujui verifikator dipilih lebih dulu
   const total = q.reduce((a, b) => a + b, 0);
   let out = [1, 2, 3].flatMap((l, i) => items.filter(x => x.l === l).slice(0, q[i]));
   if (out.length < total) out = out.concat(items.filter(x => !out.includes(x)).slice(0, total - out.length));
@@ -118,7 +122,7 @@ function choose(items, q) {
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: "GEMINI_API_KEY belum diset" });
-  const jobs = [["S", 9], ["S", 8], ["W", 10], ["W", 9], ["W", 9]]; // sedikit lebih banyak dari 15/25 sebagai cadangan soal yang gugur
+  const jobs = [["S", 10], ["S", 10], ["W", 11], ["W", 11], ["W", 11]]; // 20 S dan 33 W, butuh 15 dan 25
   const out = await Promise.allSettled(jobs.map(([k, n]) => ask(k, n)));
   const ok = out.filter(o => o.status === "fulfilled").flatMap(o => o.value);
   const err = out.filter(o => o.status === "rejected").map(o => String(o.reason && o.reason.message || o.reason));
