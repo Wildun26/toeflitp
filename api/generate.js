@@ -1,4 +1,4 @@
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const GS = ["subject-verb agreement dengan inversi (There/Here, Only then)", "noun clause (what/that/whether/why/how) sebagai subjek atau objek", "reduced adjective clause (participial phrase: 'a bird living in...', 'a book written by...')",
 "parallel structure dalam daftar atau pasangan (both...and, either...or)", "comparative bertingkat atau 'the + comparative, the + comparative'", "negative inversion (hardly, no sooner, rarely, only when, not until)",
