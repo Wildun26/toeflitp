@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Latihan TOEFL ITP – Structure</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1c2333;--mu:#667085;--bd:#dde1ea;--pr:#2f5bea;--ok:#12805c;--no:#c62828;--okb:#e3f6ee;--nob:#fdeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1c212c;--tx:#eef0f5;--mu:#9aa3b5;--bd:#2f3646;--pr:#6e8dff;--ok:#4cc79a;--no:#ff7b7b;--okb:#17342b;--nob:#3a1d1d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px}
+h1{font-size:1.4rem;margin:.2em 0}h2{font-size:1.1rem;margin:0 0 8px}
+p,li{color:var(--mu)}ul{padding-left:20px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:10px 14px}
+.pri{background:var(--pr);border-color:var(--pr);color:#fff;font-weight:600}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+#tm{font-weight:700;font-variant-numeric:tabular-nums;font-size:1.2rem}.warn{color:var(--no)}
+.q{font-size:1.1rem;margin:10px 0 14px}.q u{text-decoration-thickness:2px;text-underline-offset:3px}.q sup{font-weight:700;color:var(--pr)}
+.dir{font-size:.85rem;color:var(--mu);font-style:italic}
+.opt{display:block;width:100%;text-align:left;margin-bottom:8px}.opt.sel{border-color:var(--pr);background:color-mix(in srgb,var(--pr) 14%,var(--card))}
+.nav{display:flex;gap:8px;justify-content:space-between}
+.grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.grid button{width:38px;padding:6px 0;font-size:.85rem}
+.grid .done{background:color-mix(in srgb,var(--pr) 20%,var(--card))}.grid .cur{border:2px solid var(--pr)}
+.score{font-size:2.4rem;font-weight:800;margin:0}
+.rv.ok{border-left:5px solid var(--ok)}.rv.no{border-left:5px solid var(--no)}
+.tag{display:inline-block;font-size:.8rem;padding:2px 8px;border-radius:99px}.tag.ok{background:var(--okb);color:var(--ok)}.tag.no{background:var(--nob);color:var(--no)}
+.trik{background:color-mix(in srgb,var(--pr) 12%,var(--card));border-radius:10px;padding:10px 12px;margin-top:8px;color:var(--tx)}
+.psg{max-height:42vh;overflow:auto;font-size:.95rem}.psg p{color:var(--tx);margin:0 0 .7em}summary{cursor:pointer}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* ===== GENERATOR SOAL =====
+ Tiap pola punya beberapa kalimat variasi. Setiap sesi: 15 pola Structure + 25 pola Written Expression
+ dipilih acak, variasi kalimat dan urutan opsi juga diacak.
+ S: [[q, jawaban benar, salah1, salah2, salah3], ...], e, k
+ W: [[kalimat dengan [[bagian]] dan [[!bagian salah]], ...], e, k
+ Tambah pola baru = tambah satu entri di PS atau PW. */
+const PS=[
+[[["Not only ______ the exam, but she also got a scholarship.","did she pass","she passed","she did pass","passed she"],["Not only ______ late, but he also forgot his book.","was he","he was","did he be","he is"],["Rarely ______ to the cinema these days.","do I go","I go","I do go","go I"]],
+"Kata seperti Not only / Rarely / Never di awal kalimat membuat susunan dibalik: kata bantu + subjek + kata kerja.","Lihat Not only / Never / Rarely / Hardly di awal, pilih opsi yang berbentuk tanya (did/do/was + subjek)."],
+[[["______ the Earth is round is a proven fact.","That","It","Since","Because"],["______ she passed the test surprised everyone.","That","It","Which","Because"],["______ water boils at 100°C is well known.","That","What","It","Since"]],
+"Klausa lengkap (S + V) yang menjadi subjek kalimat diawali That.","Belum ada subjek, tapi di tengah ada klausa lengkap lalu 'is'/kata kerja. Pilih That. Because/Since butuh klausa kedua."],
+[[["The more you practice, ______ you become.","the better","better","the best","best"],["The harder he works, ______ he gets.","the richer","richer","the richest","more rich"],["The older we get, ______ we become.","the wiser","wiser","the wisest","more wise"]],
+"Pola The + lebih ..., the + lebih ... artinya semakin ..., semakin ...","Ada 'The more / The -er ...,' di depan, jawabannya 'the + comparative'. Opsi tanpa 'the' atau berakhiran -est salah."],
+[[["Mount Everest, ______ is in Nepal, attracts many climbers.","which","that","it","what"],["Borobudur, ______ is in Central Java, is visited by many tourists.","which","that","it","what"],["My laptop, ______ I bought last year, still works well.","which","that","what","it"]],
+"Bagian di antara koma hanya keterangan tambahan. Untuk benda pakai which; that tidak boleh setelah koma.","Ada koma sebelum titik kosong, coret 'that'. Bendanya: which. Orangnya: who."],
+[[["Jakarta is ______ city in Indonesia.","the biggest","bigger","the most big","biggest"],["Budi is ______ student in his class.","the tallest","taller","the most tall","tallest"],["This is ______ restaurant in town.","the cheapest","cheaper","the most cheap","cheapest"]],
+"Membandingkan satu hal dengan semua yang lain dalam kelompok berarti superlatif: the + -est / the most.","Ada 'in the class / in Indonesia / of all' berarti superlatif. Pilih 'the' + -est. Opsi tanpa 'the' salah."],
+[[["______ for the heavy rain, the match would have continued.","Had it not been","If it were not","It had not been","Were it not"],["______ for his help, we would have failed.","Had it not been","If it were not","It had not been","Were it not"],["______ for the traffic jam, I would have arrived on time.","Had it not been","If it were not","It had not been","Were it not"]],
+"Pengandaian masa lalu (kenyataannya tidak begitu). Rumus: Had + subjek + been/V3, hasilnya would have + V3.","Ada 'would have + V3' di klausa kedua, pilih opsi berawalan 'Had'. 'Were' untuk pengandaian masa sekarang."],
+[[["Sinta enjoys cooking, drawing, and ______.","singing songs","to sing songs","sing songs","sang songs"],["Budi likes swimming, reading, and ______.","playing chess","to play chess","play chess","played chess"]],
+"Daftar harus sejajar (parallel): kalau item di depan V-ing, item terakhir juga V-ing.","Ada daftar dengan koma dan 'and'? Samakan bentuk opsi dengan item sebelumnya."],
+[[["The match was cancelled ______ it rained heavily.","because","because of","despite","in spite of"],["Budi was late ______ the traffic jam.","because of","because","although","even though"],["We stayed at home ______ the weather was bad.","because","because of","despite","in spite of"]],
+"Because + klausa (S + V). Because of + kata benda.","Lihat isi setelah titik kosong: ada subjek + kata kerja berarti because. Hanya kata benda berarti because of."],
+[[["The doctor suggested that she ______ more water.","drink","drinks","drank","drinking"],["The teacher insisted that he ______ on time.","be","is","was","being"],["The manager demanded that every employee ______ the report.","submit","submits","submitted","submitting"]],
+"Setelah suggest / insist / demand + that, kata kerja memakai bentuk dasar (V1), tanpa -s dan tanpa tense.","Ada suggest / recommend / insist / demand + that? Pilih kata kerja bentuk dasar polos."],
+[[["If I ______ more money, I would buy a new car.","had","have","would have","will have"],["If she ______ the answer, she would tell us.","knew","knows","would know","will know"],["If we ______ near the beach, we would swim every day.","lived","live","would live","will live"]],
+"Pengandaian masa sekarang (tidak nyata): If + past (V2), would + V1.","Ada 'would + V1' di klausa utama, maka klausa If pakai V2. Coret would/will di klausa If."],
+[[["Budi enjoys ______ old movies.","watching","watch","to watch","watched"],["Sinta finished ______ the report before noon.","writing","write","to write","wrote"],["He avoided ______ the question.","answering","answer","to answer","answered"]],
+"enjoy / finish / avoid / consider / mind harus diikuti V-ing.","Hafal: enjoy, finish, avoid, mind, consider, keep + V-ing. Ketemu salah satunya, pilih opsi -ing."],
+[[["Sinta decided ______ abroad next year.","to study","studying","study","studied"],["Rudi plans ______ to Bali next month.","to travel","traveling","travel","traveled"],["They hope ______ a new house soon.","to buy","buying","buy","bought"]],
+"decide / plan / hope / want / need + to + V1.","Hafal: decide, plan, hope, want, need, expect, promise + to V1."],
+[[["The bridge ______ in 1990 by a Japanese company.","was built","built","has built","is building"],["This novel ______ by a young author in 1998.","was written","wrote","has written","writing"],["The temple ______ by a farmer in 1950.","was discovered","discovered","has discovered","discovering"]],
+"Bendanya dikenai pekerjaan, bukan melakukan. Ada 'by + pelaku' berarti pasif: be + V3.","Ada 'by + orang' atau subjeknya benda mati? Pilih be + V3 (was built)."],
+[[["This laptop is ______ than that one.","more expensive","most expensive","expensiver","expensive"],["This book is ______ than that one.","more interesting","most interesting","interestinger","interesting"],["This exam is ______ than the last one.","more difficult","most difficult","difficulter","difficult"]],
+"Ada 'than' berarti bentuk lebih (comparative). Kata sifat panjang memakai more.","Lihat 'than', coret opsi superlatif (most / -est) dan opsi tanpa more / -er."],
+[[["______ he studied hard, he failed the test.","Although","Despite","In spite of","Because"],["______ it was raining, we went out.","Although","Despite","In spite of","Because"],["______ she was tired, she kept working.","Although","Despite","In spite of","Because"]],
+"Although + klausa (S + V) untuk kontras. Despite / In spite of + kata benda.","Setelah titik kosong ada S + V dan maknanya berlawanan? Pilih Although. Despite / In spite of tidak boleh diikuti klausa."],
+[[["The woman ______ lives next door is a doctor.","who","which","whom","whose"],["The book ______ is on the table is mine.","which","who","whom","whose"],["The students ______ joined the course passed the exam.","who","which","whom","whose"]],
+"Who untuk orang, which untuk benda. Setelahnya langsung kata kerja.","Lihat yang dijelaskan: orang berarti who, benda berarti which. 'Whom' dan 'whose' tidak langsung diikuti kata kerja."]
+];
+const PW=[
+[["[[The number]] of students in this school [[!have]] [[increased]] [[significantly]].","[[The number]] of cars in the city [[!are]] [[growing]] [[rapidly]].","[[The number]] of visitors [[!have]] [[risen]] [[sharply]] this year."],
+"'The number of' berarti jumlah (tunggal), kata kerjanya tunggal: has / is.","Lihat 'The number of', cek kata kerjanya harus tunggal. 'A number of' justru jamak."],
+[["Maria [[suggested]] that her brother [[!goes]] to the doctor [[as soon as]] [[possible]].","The teacher [[insisted]] that Budi [[!studies]] [[harder]] before the [[exam]].","The doctor [[recommended]] that she [[!takes]] a [[long]] [[rest]]."],
+"Setelah suggest / insist / recommend + that, kata kerja bentuk dasar tanpa -s.","Ada suggest / recommend / insist + that? Cek kata kerja sesudahnya. Kalau ada -s / -ed, itu salahnya."],
+[["[[Despite]] [[!of]] the heavy rain, we [[arrived]] [[on time]].","[[Despite]] [[!of]] [[being]] tired, she [[kept working]]."],
+"'Despite' tidak pernah diikuti 'of'. Yang memakai 'of' adalah 'in spite of'.","Ada 'Despite of'? Pasti salah. Coret 'of'."],
+[["[[Each of]] the students [[!are]] [[required]] [[to submit]] a report.","[[Each of]] the employees [[!have]] [[to wear]] an [[ID card]]."],
+"'Each of' selalu tunggal walau diikuti kata jamak.","Each / Every / One of + kata jamak, kata kerjanya tetap tunggal (is / has)."],
+[["The book [[that]] Budi [[!bought it]] [[yesterday]] is [[very good]].","The laptop [[which]] Sinta [[!found it]] in the library [[belongs]] to [[me]].","The song [[that]] she [[!sang it]] [[last night]] was [[beautiful]]."],
+"that / which sudah mewakili bendanya sebagai objek, jadi 'it' kelebihan.","Ada that / which + subjek + kata kerja + it / them? Itu objek dobel. Coret."],
+[["Budi is [[interested]] [[in]] [[!learn]] [[English]] this year.","Sinta is [[good]] [[at]] [[!speak]] [[English]].","Rudi is [[afraid]] [[of]] [[!fail]] [[the exam]]."],
+"Setelah kata depan (in, at, of, about, for), kata kerja harus V-ing.","Lihat kata depan, cek kata sesudahnya. Kata kerja polos tanpa -ing adalah salahnya."],
+[["The [[!informations]] [[that]] she gave us [[was]] [[extremely useful]].","The [[!advices]] [[that]] he gave me [[was]] [[very helpful]].","The [[!equipments]] in the laboratory [[is]] [[very]] [[modern]]."],
+"Information, advice, equipment tidak bisa dihitung, jadi tidak boleh pakai -s.","Hafal tanpa -s: information, advice, equipment, furniture, news, homework, research."],
+[["[[!Because of]] the teacher [[was]] sick, the class [[was]] [[cancelled]].","[[!Because of]] it [[was]] raining, we [[stayed]] [[at home]]."],
+"Setelahnya ada subjek + kata kerja, jadi harus Because. Because of hanya untuk kata benda.","Because of + benda. Because + kalimat (S + V). Cek isi sesudahnya."],
+[["This road [[is]] [[!more wider]] [[than]] [[that one]].","This bag [[is]] [[!more cheaper]] [[than]] [[that one]].","Her room [[is]] [[!more smaller]] [[than]] [[mine]]."],
+"Kata pendek cukup ditambah -er. Tidak boleh more dan -er bersamaan.","Ada more + kata berakhiran -er? Langsung salah."],
+[["[[Neither]] the manager [[nor]] the employees [[!was]] [[aware]] of the problem.","[[Neither]] the teacher [[nor]] the students [[!was]] [[ready]] for the test."],
+"Pada neither...nor, kata kerja mengikuti subjek terdekat. Terdekat 'employees / students' (jamak), jadi were.","Lihat Neither...nor / Either...or. Cocokkan kata kerja dengan benda tepat di sebelahnya."],
+[["The manager, [[along with]] his assistants, [[!are]] [[going]] [[to attend]] the meeting.","The captain, [[along with]] his players, [[!are]] [[going]] [[to receive]] the trophy."],
+"'along with' hanya tambahan. Subjek sebenarnya tetap tunggal (the manager), jadi is.","Ada along with / together with / as well as? Abaikan bagian itu, lihat subjek utama."],
+[["Budi [[depends]] [[!of]] his parents [[for]] [[money]].","Sinta [[is]] [[good]] [[!in]] [[mathematics]] and physics.","Rudi [[is]] [[afraid]] [[!from]] [[spiders]] since childhood."],
+"Kata depan harus pas: depend on, good at, afraid of.","Hafal pasangan: depend ON, good AT, afraid OF, interested IN, married TO. Kata depan yang salah itu jawabannya."],
+[["Yesterday, Maria [[!goes]] to the market and [[bought]] some [[fresh]] [[vegetables]].","Last week, Budi [[!visits]] his grandmother and [[stayed]] there [[for]] [[two days]]."],
+"Ada penanda waktu lampau (yesterday, last week), semua kata kerja harus lampau.","Cari yesterday / last / ago. Kata kerja yang masih bentuk sekarang (-s) adalah salahnya."],
+[["Maria has [[lived]] in Jakarta [[!since]] [[five years]] and [[loves]] it.","Budi has [[worked]] here [[!for]] [[2015]] and [[enjoys]] it."],
+"since + titik waktu (2015). for + lama waktu (five years).","Angka tahun berarti since. Durasi (two years, five months) berarti for."],
+[["There are [[!much]] [[students]] in the [[class]] [[today]].","I have [[!many]] [[homework]] to [[finish]] [[tonight]].","We need [[!a few]] [[equipment]] for the [[experiment]] [[today]]."],
+"many / a few untuk benda yang bisa dihitung. much / a little untuk yang tidak bisa dihitung.","Lihat bendanya: jamak (students) berarti many. Tidak bisa dihitung (homework, equipment) berarti much / a little."],
+[["Budi [[likes]] [[swimming]], [[!to read]], and [[playing]] chess on weekends.","Sinta [[enjoys]] [[cooking]], [[!to draw]], and [[singing]] in her free time.","Rudi [[likes]] [[hiking]], [[!to play]] badminton, and [[running]] every morning."],
+"Daftar harus sejajar. Yang lain V-ing, jadi 'to + V' salah.","Ada daftar dengan koma dan 'and'? Cari yang bentuknya beda sendiri."],
+[["Budi [[drives]] [[!careful]] [[when]] it [[rains]].","Sinta [[speaks]] [[!slow]] when [[talking]] to [[children]].","Maria [[sings]] [[!beautiful]] [[when]] she is [[on stage]]."],
+"Kata yang menerangkan kata kerja harus adverb (-ly), bukan kata sifat.","Kata kerja langsung diikuti kata sifat tanpa -ly? Ubah jadi adverb (carefully, slowly)."],
+[["Maria [[did not]] hear [[!nothing]] [[during]] the [[lecture]].","Budi [[can't]] find [[!nothing]] in his [[bag]] [[today]]."],
+"Tidak boleh dua negatif dalam satu kalimat. Setelah not pakai anything.","Ada not / n't + nothing / nobody? Itu negatif ganda. Ganti jadi anything / anybody."],
+[["Budi [[must]] [[!to study]] [[harder]] to [[pass]] the exam.","Sinta [[should]] [[!studies]] [[every]] day to [[improve]] her English.","You [[can]] [[!to use]] this [[room]] [[for free]]."],
+"Setelah modal (can, must, should, will) kata kerja bentuk dasar, tanpa to dan tanpa -s.","Ketemu modal, cek kata kerja sesudahnya. Kalau ada to / -s / -ing, itu salahnya."],
+[["[[!Swim]] [[in the sea]] [[is]] [[good]] for your health.","[[!Read]] [[novels]] every day [[is]] a [[good habit]]."],
+"Kalau kegiatan menjadi subjek, kata kerjanya harus V-ing (gerund).","Kalimat diawali kata kerja polos lalu ada is / are? Ubah jadi V-ing."],
+[["The [[car]] [[!who]] [[is parked]] outside [[belongs]] to my uncle.","The [[man]] [[!which]] [[is standing]] outside [[is]] my uncle."],
+"who untuk orang, which untuk benda.","Lihat benda sebelum who / which. Orang berarti who, benda berarti which."],
+[["Budi is [[!a]] [[honest]] [[man]] and [[always tells the truth]].","Sinta needs [[!a]] [[hour]] [[to finish]] the [[test]].","Maria bought [[!a]] [[umbrella]] [[because]] it was [[raining]]."],
+"Kata yang diawali bunyi vokal memakai 'an'. Honest dan hour berbunyi vokal (h tidak dibaca).","Lihat bunyinya, bukan hurufnya: an hour, an honest, an umbrella."],
+[["This test is [[as]] [[difficult]] [[!than]] [[the last one]].","Budi is [[as]] [[tall]] [[!than]] [[his father]]."],
+"Pola as + sifat + as. Jangan pakai than.","Ada as ... lalu than? Ganti than jadi as."],
+[["If I [[!will]] [[have]] more money, I [[would]] [[buy]] a new car.","If she [[!will]] [[study]] harder, she [[would]] [[pass]] the exam."],
+"Klausa If tidak memakai will.","Lihat klausa If. Kalau ada will / would di situ, itu salahnya."],
+[["There [[!is]] [[three]] books on the [[table]] [[near]] the window.","There [[!was]] [[many]] people at the [[party]] [[last night]]."],
+"There + be mengikuti benda sesudahnya. Bendanya jamak, jadi are / were.","Lihat benda setelah There is / was. Jamak berarti are / were."],
+[["Maria is [[the]] [[!most smartest]] [[student]] in [[her class]].","Jakarta is [[the]] [[!most biggest]] [[city]] in [[Indonesia]]."],
+"Superlatif cukup salah satu: most + kata panjang ATAU kata pendek + -est.","Ada most + kata berakhiran -est? Langsung salah."]
+];
+const r=a=>a[Math.random()*a.length|0];
+const sh=a=>{a=[...a];for(let n=a.length;n>1;){const j=Math.random()*n--|0;[a[n],a[j]]=[a[j],a[n]]}return a};
+const mkS=([vs,e,k])=>{const v=r(vs),o=sh(v.slice(1));return{t:"S",q:v[0],o,a:o.indexOf(v[1]),e,k}};
+const mkW=([ss,e,k])=>{let n=0,a=0;const q=r(ss).replace(/\[\[(!?)(.*?)\]\]/g,(m,b,x)=>{if(b)a=n;return"[["+"ABCD"[n++]+"|"+x+"]]"});return{t:"W",q,a,e,k}};
+const gen=()=>[...sh(PS).slice(0,15).map(mkS),...sh(PW).slice(0,25).map(mkW)];
+/* Resmi TOEFL ITP Section 2: 40 soal (15 Structure + 25 Written Expression), 25 menit */
+let Q=[],SEC=1500,MODE="S",PASS=[];
+function home(){app.innerHTML=`<div class="card"><h1>Latihan TOEFL ITP</h1>
+<p>Simulasi format resmi: Section 2 (Structure &amp; Written Expression) dan Section 3 (Reading).</p>
+<ul><li>Section 2: 15 Structure + 25 Written Expression, 25 menit</li><li>Section 3: 5 bacaan, 50 soal, 55 menit</li><li>Jawaban otomatis terkumpul saat waktu habis</li><li>Setiap mulai, soal ditulis baru oleh AI (pola dan tema berbeda, level TOEFL asli)</li><li>Pembahasan sederhana + trik menjawab setelah selesai</li></ul>
+<p>Pilih bagian:</p><button class="pri" onclick="start('S')">Structure &amp; Written Expression</button><br><br><button class="pri" onclick="start('R')">Reading</button></div>`}
+
+let i=0,A=[],end=0,tm=null;
+const app=document.getElementById("app");
+const L=["A","B","C","D"];
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const fq=q=>q.replace(/\[\[([A-D])\|(.*?)\]\]/g,"<u>$2</u><sup>$1</sup>");
+const opts=q=>q.t==="W"?L:q.o;
+
+let NOTE="";
+async function start(m){if(m==="R")return startR();MODE="S";SEC=1500;
+ clearInterval(tm);
+ app.innerHTML='<div class="card"><h2>Menyiapkan soal baru...</h2><p>Soal ditulis baru oleh AI, biasanya 20-40 detik. Timer baru jalan setelah soal siap.</p></div>';
+ let s=[],w=[],why="";NOTE="";
+ try{const r=await fetch("/api/generate");if(!r.ok)why="server error "+r.status+" ("+(r.status==404?"folder api/ belum ikut ter-deploy":"cek ANTHROPIC_API_KEY / Logs di Vercel")+")";const d=await r.json();s=d.s||[];w=d.w||[];why=why||d.error||(d.err&&d.err[0])||""}catch(e){why=why||"tidak bisa menghubungi /api/generate"}
+ if(s.length<15||w.length<25){
+  NOTE="Sebagian soal dari bank lokal (lebih mudah) karena soal AI belum lengkap. Penyebab: "+(why||"hasil AI kurang dari 15/25 soal valid")+".";
+  const g=gen();s=[...s,...g.filter(x=>x.t==="S")];w=[...w,...g.filter(x=>x.t==="W")];
+ }
+ Q=[...s.slice(0,15),...w.slice(0,25)];
+ i=0;A=Array(Q.length).fill(-1);end=Date.now()+SEC*1000;
+ tm=setInterval(tick,300);show();window.scrollTo(0,0);
+}
+const ph=P=>P.text.split(/\n+/).map(x=>"<p>"+x.replace(/\{\{(.*?)\}\}/g,"<u>$1</u>")+"</p>").join("");
+const psg=q=>`<div class="card"><b>${PASS[q.p].title}</b><div class="psg">${ph(PASS[q.p])}</div></div>`;
+async function startR(){
+ clearInterval(tm);MODE="R";NOTE="";
+ app.innerHTML='<div class="card"><h2>Menyiapkan 5 bacaan...</h2><p id="pg">0/5 siap</p><p>Tiap bacaan ditulis dan diperiksa AI, biasanya 30-50 detik. Timer baru jalan setelah semua siap.</p></div>';
+ let n=0,why="";
+ const res=await Promise.all([0,1,2,3,4].map(async k=>{try{
+  const r=await fetch("/api/reading?k="+k);
+  if(!r.ok){let m="error "+r.status;try{m=(await r.json()).error||m}catch(e){}throw new Error(r.status==504?"timeout 504 (fungsi terlalu lama)":m)}
+  const d=await r.json();if(!d.questions)throw new Error("format salah");
+  n++;const e=document.getElementById("pg");if(e)e.textContent=n+"/5 siap";return d}catch(e){why=why||String(e.message||e);return null}}));
+ PASS=res.filter(Boolean);
+ if(!PASS.length){app.innerHTML='<div class="card"><h2>Gagal membuat soal Reading</h2><p>Penyebab: '+why+'</p><button onclick="home()">Kembali</button></div>';return}
+ Q=PASS.flatMap((P,pi)=>P.questions.map(q=>({...q,t:"R",p:pi})));
+ if(PASS.length<5)NOTE="Hanya "+PASS.length+" dari 5 bacaan yang berhasil dibuat ("+why+"). Waktu disesuaikan.";
+ SEC=Math.round(Q.length*66);
+ i=0;A=Array(Q.length).fill(-1);end=Date.now()+SEC*1000;
+ tm=setInterval(tick,300);show();window.scrollTo(0,0);
+}
+function tick(){
+ const r=(end-Date.now())/1000,e=document.getElementById("tm");
+ if(e){e.textContent=fmt(r);e.classList.toggle("warn",r<=60)}
+ if(r<=0)finish(true);
+}
+function show(){
+ const q=Q[i],d=q.t==="R"?"Directions: read the passage, then choose the best answer.":q.t==="S"?"Directions: choose the best word or phrase to complete the sentence.":"Directions: choose the ONE underlined word or phrase that must be changed to make the sentence correct.";
+ app.innerHTML=`<div class="top"><b>Soal ${i+1}/${Q.length} · ${({S:"Structure",W:"Written Expr.",R:"Reading"})[q.t]}</b><span id="tm">${fmt((end-Date.now())/1000)}</span></div>
+ ${NOTE?`<div class="card dir">${NOTE}</div>`:""}${q.t==="R"?psg(q):""}<div class="card"><div class="dir">${d}</div><div class="q">${fq(q.q)}</div>
+ ${opts(q).map((o,n)=>`<button class="opt ${A[i]===n?"sel":""}" onclick="pick(${n})"><b>${L[n]}.</b> ${q.t==="W"?"Bagian bergaris bawah "+o:o}</button>`).join("")}
+ <div class="nav"><button onclick="go(-1)" ${i?"":"disabled"}>Sebelumnya</button>
+ ${i<Q.length-1?`<button class="pri" onclick="go(1)">Berikutnya</button>`:`<button class="pri" onclick="finish()">Selesai</button>`}</div></div>
+ <div class="card"><div class="dir">Loncat ke soal:</div><div class="grid">${Q.map((_,n)=>`<button class="${A[n]>=0?"done":""} ${n===i?"cur":""}" onclick="i=${n};show()">${n+1}</button>`).join("")}</div></div>`;
+}
+function pick(n){A[i]=n;show()}
+function go(d){i=Math.min(Q.length-1,Math.max(0,i+d));show();window.scrollTo(0,0)}
+function finish(auto){
+ const un=A.filter(x=>x<0).length;
+ if(!auto&&un&&!confirm(un+" soal belum dijawab. Tetap selesai?"))return;
+ clearInterval(tm);
+ const used=SEC-Math.max(0,(end-Date.now())/1000);
+ const ok=Q.filter((q,n)=>A[n]===q.a).length;
+ app.innerHTML=`<div class="card"><h2>${auto?"Waktu habis":"Hasil"}</h2><p class="score">${ok}/${Q.length}</p>
+ <p>Benar ${Math.round(ok/Q.length*100)}%. Waktu terpakai ${fmt(used)}.</p>
+ <button class="pri" onclick="start(MODE)">Generate soal baru</button> <button onclick="home()">Beranda</button></div>
+ <h2>Pembahasan</h2>`+Q.map((q,n)=>{
+  const g=A[n]===q.a,ya=A[n]>=0?L[A[n]]:"kosong";
+  const ans=q.t!=="W"?`${L[q.a]}. ${q.o[q.a]}`:`Bagian ${L[q.a]}`;
+  return `${q.t==="R"&&(n===0||Q[n-1].p!==q.p)?`<details class="card"><summary><b>${PASS[q.p].title}</b></summary><div class="psg">${ph(PASS[q.p])}</div></details>`:""}<div class="card rv ${g?"ok":"no"}"><span class="tag ${g?"ok":"no"}">${g?"Benar":"Salah"}</span> <b>Soal ${n+1}</b>
+  <div class="q">${fq(q.q)}</div>
+  ${q.t!=="W"?`<div class="dir">${q.o.map((o,m)=>L[m]+". "+o).join(" &nbsp;|&nbsp; ")}</div>`:""}
+  <p>Jawabanmu: <b>${ya}</b>. Jawaban benar: <b>${ans}</b></p>
+  <div>${q.e}</div><div class="trik"><b>Trik cepat:</b> ${q.k}</div></div>`}).join("");
+ window.scrollTo(0,0);
+}
+home();
+</script>
+</body>
+</html>
