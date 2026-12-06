@@ -1,4 +1,4 @@
-const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 const GS = ["subject-verb agreement dengan inversi (There/Here, Only then)", "noun clause (what/that/whether/why/how) sebagai subjek atau objek", "reduced adjective clause (participial phrase: 'a bird living in...', 'a book written by...')",
 "parallel structure dalam daftar atau pasangan (both...and, either...or)", "comparative bertingkat atau 'the + comparative, the + comparative'", "negative inversion (hardly, no sooner, rarely, only when, not until)",
@@ -30,14 +30,21 @@ Gaya ETS: kalimat bergaya buku kuliah atau ensiklopedia (bukan cerita sehari-har
 }
 
 async function call(content, max) {
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: max, messages: [{ role: "user", content }] })
-  });
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+    {
+      method: "POST",
+      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: content }] }],
+        generationConfig: { maxOutputTokens: max, responseMimeType: "application/json" }
+      })
+    }
+  );
   const j = await r.json();
-  if (!j.content) throw new Error((j.error && j.error.message) || "API tidak mengembalikan soal");
-  const txt = j.content.map(c => c.text || "").join("");
+  const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
+  if (!parts) throw new Error((j.error && j.error.message) || "API tidak mengembalikan soal");
+  const txt = parts.map(p => p.text || "").join("");
   return JSON.parse(txt.slice(txt.indexOf("["), txt.lastIndexOf("]") + 1));
 }
 
