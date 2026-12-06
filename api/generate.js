@@ -17,19 +17,55 @@ const pick = (a, n) => [...a].sort(() => Math.random() - 0.5).slice(0, n);
 
 const LV = { 1: "level 1 (setara nomor awal ujian: satu aturan jelas, kalimat lebih pendek tapi tetap akademik)", 2: "level 2 (menengah: dua klausa, jebakan umum)", 3: "level 3 (setara nomor akhir ujian: kalimat panjang, struktur bertingkat, jebakan kuat, kesalahan halus)" };
 
+// Skema JSON: memaksa Gemini menghasilkan JSON yang valid
+const S_S = {
+  type: "ARRAY",
+  items: {
+    type: "OBJECT",
+    properties: {
+      q: { type: "STRING" },
+      o: { type: "ARRAY", items: { type: "STRING" } },
+      a: { type: "INTEGER" },
+      l: { type: "INTEGER" },
+      e: { type: "STRING" },
+      k: { type: "STRING" }
+    },
+    required: ["q", "o", "a", "l", "e", "k"]
+  }
+};
+const S_W = {
+  type: "ARRAY",
+  items: {
+    type: "OBJECT",
+    properties: {
+      q: { type: "STRING" },
+      a: { type: "INTEGER" },
+      l: { type: "INTEGER" },
+      e: { type: "STRING" },
+      k: { type: "STRING" }
+    },
+    required: ["q", "a", "l", "e", "k"]
+  }
+};
+const S_VER = {
+  type: "ARRAY",
+  items: { type: "OBJECT", properties: { i: { type: "INTEGER" }, a: { type: "INTEGER" } }, required: ["i", "a"] }
+};
+
 function prompt(kind, n) {
   const pts = pick(kind === "S" ? GS : GW, n), th = pick(THEMES, n), off = Math.random() * 3 | 0;
   const list = pts.map((p, i) => `${i + 1}. poin: ${p} | tema kalimat: ${th[i]} | ${LV[(i + off) % 3 + 1]}`).join("\n");
   const common = `Kamu penyusun soal TOEFL ITP resmi (ETS), Section 2. Buat ${n} soal BARU, satu soal per baris daftar di bawah (poin grammar berbeda tiap soal):\n${list}\n
 Gaya ETS: kalimat bergaya buku kuliah atau ensiklopedia (bukan cerita sehari-hari tentang orang fiktif), 12-30 kata sesuai level. Jangan buat soal dasar seperti 'He go to school'. Semua pilihan harus terdengar natural; jebakan harus yang memang sering menjebak peserta. Pastikan HANYA SATU jawaban benar menurut grammar baku dan sebar posisi jawaban benar. Periksa ulang kunci jawaban.\n
-"l" = nomor level (1-3) sesuai baris daftar. "e": penjelasan 1-2 kalimat bahasa Indonesia sederhana (sebut aturan dan kenapa pilihan lain salah). "k": trik cepat bahasa Indonesia, maksimal 30 kata, berupa pola yang bisa dikenali di soal walaupun tidak paham artinya (contoh: "ada koma sebelum titik kosong, coret that"). "a" = indeks jawaban benar (0-3).\n`;
+"l" = nomor level (1-3) sesuai baris daftar. "e": penjelasan 1-2 kalimat bahasa Indonesia sederhana (sebut aturan dan kenapa pilihan lain salah). "k": trik cepat bahasa Indonesia, maksimal 30 kata, berupa pola yang bisa dikenali di soal walaupun tidak paham artinya (contoh: "ada koma sebelum titik kosong, coret that"). "a" = indeks jawaban benar (0-3).
+Di dalam teks soal dan opsi, pakai tanda kutip tunggal ('X') atau kutip melengkung, jangan kutip ganda.\n`;
   const fmt = kind === "S"
     ? `Tipe Structure: kalimat dengan SATU bagian kosong ditulis ______ (6 garis bawah). "o" = 4 pilihan (teks saja, tanpa huruf A-D).\nBalas HANYA array JSON: [{"q":"...","o":["","","",""],"a":0,"l":1,"e":"...","k":"..."}]`
     : `Tipe Written Expression: kalimat lengkap dengan TEPAT 4 bagian bergaris bawah ditulis [[A|teks]], [[B|teks]], [[C|teks]], [[D|teks]] di dalam kalimat (bagian lain tanpa penanda). TEPAT SATU bagian mengandung kesalahan yang harus diganti; kesalahan harus halus, bukan yang kasat mata. Jangan taruh karakter | atau ]] di dalam teks.\nBalas HANYA array JSON: [{"q":"... [[A|..]] ... [[B|..]] ...","a":1,"l":2,"e":"...","k":"..."}]`;
   return common + fmt;
 }
 
-async function call(content, max) {
+async function call(content, max, schema) {
   const r = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
     {
@@ -37,7 +73,10 @@ async function call(content, max) {
       headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: content }] }],
-        generationConfig: { maxOutputTokens: max, responseMimeType: "application/json" }
+        generationConfig: Object.assign(
+          { maxOutputTokens: max, responseMimeType: "application/json" },
+          schema ? { responseSchema: schema } : {}
+        )
       })
     }
   );
@@ -48,15 +87,21 @@ async function call(content, max) {
   return JSON.parse(txt.slice(txt.indexOf("["), txt.lastIndexOf("]") + 1));
 }
 
+// Panggil API, ulangi sekali kalau gagal (JSON rusak, kuota sesaat, dll.)
+async function callRetry(content, max, schema) {
+  try { return await call(content, max, schema); }
+  catch (e) { return await call(content, max, schema); }
+}
+
 async function ask(kind, n) {
-  const arr = (await call(prompt(kind, n), 8000)).filter(x => x && typeof x.q === "string" && x.a >= 0 && x.a <= 3 && x.e && x.k &&
+  const arr = (await callRetry(prompt(kind, n), 8000, kind === "S" ? S_S : S_W)).filter(x => x && typeof x.q === "string" && x.a >= 0 && x.a <= 3 && x.e && x.k &&
     (kind === "S" ? Array.isArray(x.o) && x.o.length === 4 && new Set(x.o).size === 4 && x.q.includes("____")
                   : (x.q.match(/\[\[[A-D]\|/g) || []).length === 4)).map(x => ({ ...x, t: kind, l: [1, 2, 3].includes(x.l) ? x.l : 2 }));
   // Verifikasi buta: soal dikerjakan ulang TANPA kunci. Kalau jawabannya beda atau ragu, soal dibuang.
   try {
     const blind = arr.map((x, i) => kind === "S" ? `${i}. ${x.q}\n   ${x.o.map((o, m) => "ABCD"[m] + ". " + o).join("   ")}` : `${i}. ${x.q}`).join("\n");
     const ask2 = `Kerjakan soal TOEFL ITP berikut sendiri, tanpa kunci. ${kind === "S" ? "Pilih jawaban terbaik: 0=A, 1=B, 2=C, 3=D." : "Tentukan bagian bergaris bawah (dalam [[huruf|teks]]) yang SALAH: 0=A, 1=B, 2=C, 3=D."} Kalau ragu atau ada lebih dari satu jawaban yang mungkin benar, isi -1.\n${blind}\nBalas HANYA JSON: [{"i":0,"a":1}]`;
-    const sol = await call(ask2, 3000);
+    const sol = await call(ask2, 3000, S_VER);
     const got = Object.fromEntries(sol.map(s => [s.i, s.a]));
     return arr.filter((x, i) => got[i] === x.a);
   } catch (e) { return arr; }
